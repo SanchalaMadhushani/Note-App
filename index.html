@@ -17,7 +17,7 @@
       display: flex;
       justify-content: center;
       align-items: flex-start;
-      padding: 50px 16px;
+      padding: 40px 16px;
     }
     @keyframes gradientBG {
       0% { background-position: 0% 50%; }
@@ -26,40 +26,52 @@
     }
     .container {
       width: 100%;
-      max-width: 540px;
+      max-width: 560px;
       background: rgba(255, 255, 255, 0.08);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border: 1px solid rgba(255, 255, 255, 0.18);
-      padding: 30px;
+      padding: 28px;
       border-radius: 20px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
     h1 {
-      margin: 0 0 6px;
+      margin: 0;
       font-size: 28px;
       background: linear-gradient(90deg, #38bdf8, #c084fc);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
-    .subtitle {
-      margin: 0 0 22px;
-      font-size: 13px;
-      color: #cbd5e1;
+    .count-badge {
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
     }
-    .input-group { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
-    input, textarea {
+    .subtitle { margin: 0 0 18px; font-size: 13px; color: #cbd5e1; }
+    .input-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+    .row { display: flex; gap: 10px; }
+    input, textarea, select {
       width: 100%;
-      padding: 12px 15px;
+      padding: 11px 14px;
       border-radius: 12px;
       border: 1px solid rgba(255, 255, 255, 0.2);
       background: rgba(15, 23, 42, 0.55);
       color: #fff;
       font-size: 14px;
       outline: none;
-      transition: border-color 0.3s, box-shadow 0.3s;
     }
-    input:focus, textarea:focus {
+    select { max-width: 150px; cursor: pointer; }
+    input:focus, textarea:focus, select:focus {
       border-color: #38bdf8;
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
     }
@@ -78,19 +90,28 @@
       transform: translateY(-2px);
       box-shadow: 0 8px 20px rgba(56, 189, 248, 0.4);
     }
+    .search-bar { margin-bottom: 16px; }
     .note {
       background: rgba(255, 255, 255, 0.07);
       border: 1px solid rgba(255, 255, 255, 0.12);
       padding: 16px;
       border-radius: 14px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       gap: 12px;
-      transition: transform 0.2s;
     }
-    .note:hover { transform: translateY(-2px); }
+    .note-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .tag {
+      font-size: 11px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(192, 132, 252, 0.22);
+      color: #e9d5ff;
+      font-weight: 600;
+    }
+    .time { font-size: 11px; color: #94a3b8; }
     .note h3 { margin: 0 0 4px; font-size: 16px; color: #7dd3fc; }
     .note p { margin: 0; color: #e2e8f0; font-size: 14px; white-space: pre-wrap; }
     .delete-btn {
@@ -108,13 +129,29 @@
 </head>
 <body>
   <div class="container">
-    <h1>Remind Me</h1>
-    <p class="subtitle">Organize your thoughts and daily reminders effortlessly.</p>
+    <div class="header-row">
+      <h1>Remind Me</h1>
+      <span class="count-badge" id="noteCount">0 Notes</span>
+    </div>
+    <p class="subtitle">Organize your thoughts, tasks, and daily reminders.</p>
+
     <div class="input-group">
-      <input type="text" id="noteTitle" placeholder="Title or Reminder..." />
+      <div class="row">
+        <input type="text" id="noteTitle" placeholder="Title or Reminder..." />
+        <select id="noteCategory">
+          <option value="Personal">Personal</option>
+          <option value="Study">Study</option>
+          <option value="Work">Work</option>
+        </select>
+      </div>
       <textarea id="noteText" rows="3" placeholder="Write your note details here..."></textarea>
       <button class="add-btn" onclick="addNote()">+ Add Note</button>
     </div>
+
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Search saved notes..." oninput="renderNotes()" />
+    </div>
+
     <div id="notesList"></div>
   </div>
 
@@ -123,16 +160,32 @@
 
     function renderNotes() {
       const list = document.getElementById("notesList");
+      const query = document.getElementById("searchInput").value.toLowerCase();
+      const countEl = document.getElementById("noteCount");
       list.innerHTML = "";
-      notes.forEach((note, index) => {
+
+      const filtered = notes.filter(n =>
+        (n.title || "").toLowerCase().includes(query) ||
+        (n.text || "").toLowerCase().includes(query) ||
+        (n.category || "").toLowerCase().includes(query)
+      );
+
+      countEl.textContent = `${notes.length} ${notes.length === 1 ? "Note" : "Notes"}`;
+
+      filtered.forEach((note) => {
+        const realIndex = notes.indexOf(note);
         const div = document.createElement("div");
         div.className = "note";
         div.innerHTML = `
           <div>
+            <div class="note-top">
+              <span class="tag">${escapeHtml(note.category || "Personal")}</span>
+              <span class="time">${escapeHtml(note.date || "")}</span>
+            </div>
             <h3>${escapeHtml(note.title || "Untitled")}</h3>
             <p>${escapeHtml(note.text)}</p>
           </div>
-          <button class="delete-btn" onclick="deleteNote(${index})">Delete</button>
+          <button class="delete-btn" onclick="deleteNote(${realIndex})">Delete</button>
         `;
         list.appendChild(div);
       });
@@ -141,11 +194,16 @@
     function addNote() {
       const titleInput = document.getElementById("noteTitle");
       const textInput = document.getElementById("noteText");
+      const category = document.getElementById("noteCategory").value;
       const title = titleInput.value.trim();
       const text = textInput.value.trim();
       if (!title && !text) return;
 
-      notes.unshift({ title, text });
+      const date = new Date().toLocaleDateString("en-US", {
+        month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
+      });
+
+      notes.unshift({ title, text, category, date });
       localStorage.setItem("myNotes", JSON.stringify(notes));
       titleInput.value = "";
       textInput.value = "";
